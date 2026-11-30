@@ -26,6 +26,11 @@ def spaced(digits: str) -> str:
     return " ".join(digits)
 
 
+# The prototype runs one outbound call at a time across the whole server.
+# Starting a new call hangs up any call still running in another session.
+_active: "Session | None" = None
+
+
 class Session:
     def __init__(self, send: Send):
         self.send = send
@@ -182,12 +187,32 @@ class Session:
     # ------------------------------------------------------------ the call
 
     async def start_call(self) -> None:
+        global _active
+        if _active is not None and _active is not self:
+            await _active.hang_up("Call ended: a newer call started")
+        _active = self
         self.state = "calling"
         await self.callie("calling")
         await self.send({"type": "call_start", "task": self.task, "slots": self.public_slots()})
         ctx = CallContext(task=self.task, slots=dict(self.slots), lang=self.lang, emit=self.send,
                           checkin=self.checkin, hold_seconds=HOLD_SECONDS, pace=CALL_PACE)
         self.call_task = asyncio.create_task(self.run(ctx))
+
+    async def hang_up(self, reason: str | None = None) -> None:
+        """Cancel this session's call, if one is running."""
+        global _active
+        task, self.call_task = self.call_task, None
+        if task and not task.done():
+            task.cancel()
+        if task and reason:
+            try:
+                await self.send({"type": "call_status", "status": reason})
+            except Exception:  # noqa: BLE001 - the socket may already be closed
+                pass
+        self.checkin_q = None
+        self.state = "intake"
+        if _active is self:
+            _active = None
 
     async def run(self, ctx: CallContext) -> None:
         try:
@@ -198,6 +223,9 @@ class Session:
             self.state = "done"
             return
         await self.finish(result)
+        global _active
+        if _active is self:
+            _active = None
 
     async def checkin(self, kind: str, slot: dict | None = None):
         """Ask the user mid-call. Returns True/False for decisions, digits for an OTP."""

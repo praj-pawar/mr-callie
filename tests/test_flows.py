@@ -95,3 +95,29 @@ def test_task_survives_misheard_agency_name():
     # Real Pulse output for "BESCOM bill double aaya hai, complaint karo"
     assert parse.task("Bestcumbill double आया है complaint करो।") == "bescom"
     assert parse.task("ನನ್ನ ಬಿಲ್ ಡಬಲ್ ಬಂದಿದೆ") == "bescom"
+
+
+def test_only_one_call_runs_at_a_time():
+    async def go():
+        os.environ["CALL_PACE"] = "0"
+        import app.agent as agent
+        agent.CALL_PACE = 0.05
+        events_a, events_b = [], []
+
+        async def send_a(e): events_a.append(e)
+        async def send_b(e): events_b.append(e)
+
+        a, b = agent.Session(send_a), agent.Session(send_b)
+        for s in (a, b):
+            await s.handle("My HDFC refund of 2,400 is stuck", 0.9)
+            await s.handle("transaction id UTR 412345678901", 0.9)
+        await a.handle("yes", 0.9)
+        await asyncio.sleep(0.2)
+        await b.handle("yes", 0.9)
+        await asyncio.sleep(0.1)
+        assert a.call_task is None and a.state == "intake"
+        assert any(e.get("status", "").startswith("Call ended: a newer") for e in events_a)
+        assert b.call_task is not None and not b.call_task.done()
+        await b.hang_up()
+        agent.CALL_PACE = 0
+    asyncio.run(go())

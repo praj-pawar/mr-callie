@@ -64,13 +64,11 @@ async def session_socket(ws: WebSocket):
             if msg.get("type") == "user":
                 await session.handle(msg.get("text", ""), msg.get("confidence"))
             elif msg.get("type") == "reset":
-                if session.call_task:
-                    session.call_task.cancel()
+                await session.hang_up()
                 session = Session(send)
                 await session.start()
     except WebSocketDisconnect:
-        if session.call_task:
-            session.call_task.cancel()
+        await session.hang_up()
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

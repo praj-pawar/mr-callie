@@ -186,6 +186,7 @@
         break;
       case "call_start": {
         onCall = true;
+        claimLine();
         const name = e.task === "bescom" ? "BESCOM · 1912" : `${e.slots.bank} · phone banking`;
         $("agency").textContent = name;
         $("callPanel").classList.remove("idle");
@@ -278,12 +279,13 @@
   };
   function runDemo(name) {
     reset();
+    claimLine();
     const script = DEMOS[name];
     const turns = script.turns.slice();
     const answers = JSON.parse(JSON.stringify(script.checkins));
     let waiting = null;
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-    demo = {
+    const me = {
       // called when Callie finishes speaking
       wake() { if (waiting) { const w = waiting; waiting = null; w(); } },
       async idle() { await pause(400); if (playing || queue.length) await Promise.race([new Promise((r) => (waiting = r)), pause(15000)]); await pause(500); },
@@ -291,26 +293,38 @@
         const a = (answers[kind] || []).shift();
         if (!a) return;
         await this.idle();
-        sendUser(a, 0.93);
+        if (demo === me) sendUser(a, 0.93);
       },
-      finish() { demo = null; },
+      finish() { if (demo === me) demo = null; },
     };
+    demo = me;
     (async () => {
       await pause(800);
-      await demo.idle();
+      await me.idle();
       for (const [text, conf] of turns) {
-        if (!demo) return;
+        if (demo !== me) return; // a newer demo or a reset took over
         sendUser(text, conf);
         await pause(300);
-        await demo.idle();
+        await me.idle();
       }
     })();
   }
   document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => runDemo(b.dataset.demo)));
 
+  const channel = "BroadcastChannel" in window ? new BroadcastChannel("mr-callie") : null;
+  const tabId = Math.random().toString(36).slice(2);
+  function claimLine() { channel?.postMessage({ type: "claim", tabId }); }
+  if (channel) channel.onmessage = (m) => {
+    if (m.data?.type === "claim" && m.data.tabId !== tabId && (onCall || demo || playing)) {
+      reset();
+      toast("Another Mr. Callie tab started a call, so this one stopped.");
+    }
+  };
+
   function reset() {
     bargeIn();
     demo = null;
+    onCall = false;
     chat.innerHTML = "";
     callLog.innerHTML = '<p class="empty">When you confirm a task, the call shows up here: every IVR menu, keypress, hold message and word with the agent.</p>';
     $("summary").classList.add("hidden");
