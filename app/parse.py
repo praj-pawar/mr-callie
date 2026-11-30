@@ -50,14 +50,32 @@ def tokens(text: str) -> list[str]:
     return re.findall(r"[\wऀ-ॿಀ-೿]+", text)
 
 
+# Indian number dictation: "double one" is 11, "triple zero" is 000.
+REPEAT_WORDS = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3, "ಡಬಲ್": 2, "ಟ್ರಿಪಲ್": 3}
+
+
+def is_dictation_repeat(toks: list[str], i: int) -> bool:
+    """True when toks[i] is "double"/"triple" followed by a digit, as in "double 1"."""
+    if toks[i] not in REPEAT_WORDS or i + 1 >= len(toks):
+        return False
+    nxt = toks[i + 1]
+    return nxt in DIGIT_WORDS or nxt.isdigit()
+
+
 def digit_runs(text: str) -> list[str]:
     """All runs of digits after spoken digits are converted and groups merged."""
     parts: list[str] = []
     current = ""
-    for tok in tokens(text.replace(",", "")):
+    toks = tokens(text.replace(",", ""))
+    repeat = 1
+    for i, tok in enumerate(toks):
+        if is_dictation_repeat(toks, i):
+            repeat = REPEAT_WORDS[tok]
+            continue
         digit = DIGIT_WORDS.get(tok, tok if tok.isdigit() else None)
         if digit is not None:
-            current += digit
+            current += digit[0] * repeat + digit[1:]
+            repeat = 1
         else:
             if current:
                 parts.append(current)

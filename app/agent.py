@@ -147,13 +147,16 @@ class Session:
         if cn:
             self.slots["cn"] = cn
             return None
-        if expecting == "cn" and parse.any_long_number(text):
+        if expecting == "cn" and parse.digit_runs(text):
+            # Callie asked for the consumer number. Digits that don't make 10
+            # are a misheard number, never a bill amount.
             return "invalid_number"
         values = [a for a in parse.amounts(text) if a < 1_000_000]
         for slot in ("bill", "usual"):
             if values and (slot not in self.slots or self.slots.get("_reopened")):
                 self.slots[slot] = values.pop(0)
-        toks = set(parse.tokens(text))
+        all_toks = parse.tokens(text)
+        toks = {t for i, t in enumerate(all_toks) if not parse.is_dictation_repeat(all_toks, i)}
         if toks & {"double", "dugna", "doguna", "दोगुना", "डबल", "ಡಬಲ್"}:
             self.slots["_double"] = True  # "bill double aaya" means usual = half
         if "bill" in self.slots and "usual" not in self.slots and self.slots.get("_double"):

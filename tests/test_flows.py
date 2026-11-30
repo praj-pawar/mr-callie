@@ -121,3 +121,23 @@ def test_only_one_call_runs_at_a_time():
         await b.hang_up()
         agent.CALL_PACE = 0
     asyncio.run(go())
+
+
+def test_dictated_double_digits():
+    from app import parse
+    assert parse.consumer_number("80730 double 185 zero.") == "8073011850"
+    assert parse.consumer_number("nine eight triple seven 6 5 4 3 2") == "9877765432"
+
+
+def test_numbers_asked_for_consumer_number_never_become_bill():
+    from app.agent import Session
+
+    async def noop(_):
+        pass
+    s = Session(noop)
+    s.task = "bescom"
+    s.slots = {"_double": True}
+    assert s.fill_bescom("80730 18", "cn") == "invalid_number"
+    assert "bill" not in s.slots
+    assert s.fill_bescom("80730 double 185 zero", "cn") is None
+    assert s.slots["cn"] == "8073011850" and "bill" not in s.slots
