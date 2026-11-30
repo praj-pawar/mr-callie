@@ -34,6 +34,8 @@ async def transcribe(pcm16k: bytes) -> dict:
     query = urlencode({
         "model": "pulse", "language": STT_LANGUAGE, "encoding": "linear16",
         "sample_rate": "16000", "word_timestamps": "true", "numerals": "true",
+        # Boost agency and banking words that general models mishear ("Bestcum").
+        "keywords": os.getenv("STT_KEYWORDS", "BESCOM:4,HDFC:3,ICICI:3,SBI:3,OTP:3,refund:2,consumer:2"),
     })
     url = f"wss://api.smallest.ai/waves/v1/stt/live?{query}"
     finals: list[str] = []

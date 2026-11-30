@@ -145,3 +145,12 @@ h2 { margin: 2px 0 0; font-size: 22px; }
   .chat { max-height: 40vh; min-height: 160px; }
   .top { padding: 12px 16px; }
 }
+
+.call-head { gap: 12px; flex-wrap: wrap; }
+h2 { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .layout { padding: 12px; gap: 12px; }
+  .panel { padding: 14px; }
+  .timeline li { min-width: 56px; font-size: 12px; }
+  .line { grid-template-columns: 58px 1fr; }
+}

@@ -126,8 +126,17 @@ def yes_no(text: str) -> bool | None:
     return None
 
 
+# Spellings speech-to-text produces for "BESCOM" when it isn't boosted.
+BESCOM_FUZZY = ("bescom", "bescum", "bestcom", "bestcum", "beskom", "bescon", "बेस्कॉम", "ಬೆಸ್ಕಾಂ")
+
+
 def task(text: str) -> str | None:
+    low = text.lower()
+    if any(f in low for f in BESCOM_FUZZY):
+        return "bescom"
     toks = set(tokens(text))
+    if any(t.endswith("bill") for t in toks):
+        toks.add("bill")
     if toks & BESCOM_WORDS or ("bill" in toks and not toks & REFUND_WORDS):
         return "bescom"
     if toks & REFUND_WORDS or (toks & set(BANKS)):

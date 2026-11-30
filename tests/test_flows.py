@@ -89,3 +89,9 @@ def test_kannada_bescom_end_to_end():
     assert summary["lang"] == "kn" and "ಕಂಪ್ಲೇಂಟ್" in summary["text"]
     confirm = [e["text"] for e in ev if e["type"] == "callie" and "1800" in e["text"]]
     assert confirm, "double bill should set usual to half"
+
+
+def test_task_survives_misheard_agency_name():
+    # Real Pulse output for "BESCOM bill double aaya hai, complaint karo"
+    assert parse.task("Bestcumbill double आया है complaint करो।") == "bescom"
+    assert parse.task("ನನ್ನ ಬಿಲ್ ಡಬಲ್ ಬಂದಿದೆ") == "bescom"
