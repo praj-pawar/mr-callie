@@ -114,13 +114,13 @@ async def _pause(ctx: CallContext, secs: float) -> None:
 async def far_end(ctx: CallContext, text: str, voice: str = "ivr") -> str:
     label = classify_far_end(text)
     await ctx.emit({"type": "call_line", "who": voice, "label": label, "text": text})
-    await _pause(ctx, 1.2 + len(text) / 60)
+    await _pause(ctx, 1.4 + len(text) / 14)  # about real speaking speed
     return label
 
 
 async def callie_says(ctx: CallContext, text: str) -> None:
     await ctx.emit({"type": "call_line", "who": "callie", "label": "callie", "text": text})
-    await _pause(ctx, 1.0 + len(text) / 70)
+    await _pause(ctx, 1.4 + len(text) / 14)
 
 
 async def status(ctx: CallContext, text: str) -> None:

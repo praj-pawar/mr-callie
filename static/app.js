@@ -21,49 +21,102 @@
   }
 
   // ------------------------------------------------------------ voice out
-  // Callie's lines are queued. Pressing the mic stops her instantly (barge-in).
+  // Every line is queued and played in order. Callie talks to the user in a
+  // clean voice. Call audio (IVR, agent, Callie on the line) is passed through
+  // a 300-3400 Hz phone-line filter, with soft hold music while waiting.
+  // Pressing the mic stops Callie instantly (barge-in).
   const queue = [];
   let playing = null;
-  function speak(text, l, { voice = "callie" } = {}) {
-    queue.push({ text, l, voice });
+  let actx = null;
+  let callTask = null;
+  function audioCtx() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  document.addEventListener("pointerdown", () => audioCtx(), { once: true });
+
+  function roleFor(voice) {
+    if (voice === "agent") return callTask === "bank" ? "agent_female" : "agent_male";
+    if (voice === "ivr") return "ivr";
+    return "callie";
+  }
+  async function fetchVoice(text, l, role) {
+    const r = await fetch("/api/tts", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang: l, role }),
+    });
+    if (!r.ok) throw new Error("tts " + r.status);
+    return audioCtx().decodeAudioData(await r.arrayBuffer());
+  }
+  function phoneChain(ctx, gainValue = 1) {
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 300;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400;
+    const g = ctx.createGain(); g.gain.value = gainValue;
+    hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    return hp;
+  }
+
+  function speak(text, l, { voice = "callie", phone = false } = {}) {
+    const item = { text, l, voice, phone };
+    // Start fetching the audio right away so lines play back to back.
+    if (speechOn) item.buffer = fetchVoice(text, l, roleFor(voice)).catch(() => null);
+    queue.push(item);
     if (!playing) next();
   }
   async function next() {
     const item = queue.shift();
     if (!item) { playing = null; demo?.wake(); return; }
     playing = item;
-    try {
-      if (speechOn && item.voice === "callie") {
-        const r = await fetch("/api/tts", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: item.text, lang: item.l }),
-        });
-        if (!r.ok) throw new Error("tts " + r.status);
-        const url = URL.createObjectURL(await r.blob());
-        const audio = new Audio(url);
-        item.stop = () => { audio.pause(); URL.revokeObjectURL(url); };
-        audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); next(); };
-        await audio.play();
-        return;
-      }
-      throw new Error("browser voice");
-    } catch {
-      if (!("speechSynthesis" in window)) return next();
-      const u = new SpeechSynthesisUtterance(item.text);
-      u.lang = BCP47[item.l] || "en-IN";
-      u.rate = item.voice === "callie" ? 1.0 : 1.08;
-      u.pitch = item.voice === "agent" ? 0.8 : 1.0;
-      item.stop = () => speechSynthesis.cancel();
-      u.onend = u.onerror = () => next();
-      speechSynthesis.speak(u);
+    const buffer = item.buffer ? await item.buffer : null;
+    if (playing !== item) return; // barge-in happened while loading
+    if (buffer) {
+      const ctx = audioCtx();
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(item.phone ? phoneChain(ctx, 1.1) : ctx.destination);
+      item.stop = () => { try { src.stop(); } catch {} };
+      src.onended = () => { if (playing === item) next(); };
+      src.start();
+      return;
     }
+    if (!("speechSynthesis" in window)) return next();
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.lang = BCP47[item.l] || "en-IN";
+    u.rate = item.voice === "ivr" ? 0.95 : 1.0;
+    u.pitch = item.voice === "agent" ? 0.85 : 1.0;
+    item.stop = () => speechSynthesis.cancel();
+    u.onend = u.onerror = () => { if (playing === item) next(); };
+    speechSynthesis.speak(u);
   }
   function bargeIn() {
     queue.length = 0;
-    if (playing?.stop) playing.stop();
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    const p = playing;
     playing = null;
+    if (p?.stop) p.stop();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
   }
+
+  // Soft hold music: a slow arpeggio through the phone filter, quiet enough
+  // that recorded hold messages sit clearly on top.
+  let hold = null;
+  function startHoldMusic() {
+    if (hold || !$("listenIn").checked) return;
+    const ctx = audioCtx();
+    const out = phoneChain(ctx, 0.07);
+    const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 349.2, 440.0, 349.2];
+    let i = 0;
+    const play = () => {
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = notes[i++ % notes.length];
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 1);
+    };
+    play();
+    hold = setInterval(play, 420);
+  }
+  function stopHoldMusic() { clearInterval(hold); hold = null; }
 
   // ------------------------------------------------------------ voice in
   // Raw 16 kHz mono PCM, the format Pulse streaming expects.
@@ -186,6 +239,7 @@
         break;
       case "call_start": {
         onCall = true;
+        callTask = e.task;
         claimLine();
         const name = e.task === "bescom" ? "BESCOM · 1912" : `${e.slots.bank} · phone banking`;
         $("agency").textContent = name;
@@ -200,6 +254,7 @@
       case "call_status": {
         const s = statusToStep(e.status);
         if (s) step(s);
+        if (s === "hold") startHoldMusic(); else if (s) stopHoldMusic();
         logLine("system", "status", esc(e.status));
         if (s === "done") { onCall = false; $("joinCall").disabled = true; setAudio("silent", 0); }
         break;
@@ -210,7 +265,7 @@
         const tag = e.who === "callie" ? "" : `<small>classified: ${e.label === "human" ? "live human → Callie replies" : "IVR / recording → no reply"}</small>`;
         logLine(cls, who, esc(e.text) + tag);
         if (e.who !== "callie") setAudio(e.label, e.label === "human" ? 0.94 : 0.62);
-        if ($("listenIn").checked) speak(e.text, "en", { voice: e.who === "callie" ? "callie-call" : e.who });
+        if ($("listenIn").checked) speak(e.text, "en", { voice: e.who, phone: true });
         break;
       }
       case "dtmf":
@@ -323,6 +378,7 @@
 
   function reset() {
     bargeIn();
+    stopHoldMusic();
     demo = null;
     onCall = false;
     chat.innerHTML = "";
@@ -336,6 +392,11 @@
     ws?.readyState === 1 && ws.send(JSON.stringify({ type: "reset" }));
   }
   $("reset").addEventListener("click", reset);
+
+  $("listenIn").addEventListener("change", (e) => {
+    if (!e.target.checked) { stopHoldMusic(); queue.splice(0, queue.length, ...queue.filter((q) => !q.phone)); }
+    else if (onCall && document.querySelector('#timeline li[data-step="hold"].now')) startHoldMusic();
+  });
 
   $("joinCall").addEventListener("click", () => {
     $("listenIn").checked = true;

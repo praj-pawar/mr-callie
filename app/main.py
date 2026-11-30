@@ -42,7 +42,8 @@ async def tts(request: Request):
     if not smallest.enabled():
         return JSONResponse({"error": "key not set"}, 503)
     try:
-        audio = await smallest.speak(data.get("text", "")[:800], data.get("lang", "en"))
+        audio = await smallest.speak(data.get("text", "")[:800], data.get("lang", "en"),
+                                     data.get("role", "callie"))
     except Exception as exc:  # noqa: BLE001
         log.exception("tts failed")
         return JSONResponse({"error": "tts failed", "detail": str(exc)}, 502)

@@ -39,7 +39,7 @@ For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then h
 ## Built with
 
 - **Smallest AI Pulse** for streaming speech-to-text, over a WebSocket with `language=indic`. One model covers English plus nine Indian languages, including code-mixed speech.
-- **Smallest AI Lightning v3.1 Pro** for text-to-speech.
+- **Smallest AI Lightning v3.1 Pro** for text-to-speech, with one Indian-accented voice per speaker. Callie is Meher, the IVR announcer is Aditi, the BESCOM agent is Rakesh and the bank agent is Avni. With "Listen in" on, call audio goes through a 300 to 3400 Hz phone-line filter, with soft hold music while waiting.
 - **FastAPI** for the server and the session WebSocket, with plain HTML, CSS and JS for the app.
 
 ## What's simulated in this prototype

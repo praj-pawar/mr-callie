@@ -68,11 +68,23 @@ async def transcribe(pcm16k: bytes) -> dict:
     return {"text": " ".join(finals), "confidence": confidence, "language": language}
 
 
-async def speak(text: str, lang: str) -> bytes:
+# One Lightning v3.1 Pro voice per speaker, all Indian-accented, so a call
+# sounds like a call: a formal IVR announcer, a male utility agent, a female
+# bank agent, and Callie herself. Each can be overridden with an env var.
+ROLE_VOICES = {
+    "callie": TTS_VOICE,
+    "ivr": os.getenv("VOICE_IVR", "aditi"),
+    "agent_male": os.getenv("VOICE_AGENT_MALE", "rakesh"),
+    "agent_female": os.getenv("VOICE_AGENT_FEMALE", "avni"),
+}
+
+
+async def speak(text: str, lang: str, role: str = "callie") -> bytes:
     """Lightning v3.1 Pro, WAV at 24 kHz. Falls back to auto routing on a language error."""
     if not API_KEY:
         raise KeyNotSet("SMALLEST_API_KEY is not set")
-    body = {"text": text, "voice_id": TTS_VOICE, "model": TTS_MODEL, "language": lang,
+    voice = ROLE_VOICES.get(role, TTS_VOICE)
+    body = {"text": text, "voice_id": voice, "model": TTS_MODEL, "language": lang,
             "sample_rate": 24000, "output_format": "wav"}
     headers = {"Authorization": f"Bearer {API_KEY}"}
     async with httpx.AsyncClient(timeout=30) as client:
