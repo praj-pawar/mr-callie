@@ -29,7 +29,7 @@ For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then h
 |---|---|
 | Noisy audio (low confidence) | Mean word confidence from Pulse below 0.7 means Callie repeats what it heard and asks yes or no. It never guesses silently. |
 | Wrong or partial number | Consumer numbers must be 10 digits, OTPs 4 to 6. Otherwise Callie asks again, digit by digit. Spoken digits in English, Hindi and Kannada are understood. |
-| Mixed languages | Pulse streaming with `language=indic` transcribes code-mixed speech. Callie detects the reply language from script and marker words. |
+| Mixed languages | Pulse streaming in `language=hi` mode transcribes Hindi, English and Hinglish in one stream (switching to `kn` once you speak Kannada). Callie detects the reply language from script and marker words. |
 | Hold music | Labelled as music with a low speech probability. Callie stays quiet. |
 | IVR bot loop | The same menu twice means a loop, so Callie presses 0 for an agent. The bank call shows this. |
 | User talks over Callie | Pressing the mic stops Callie's voice instantly (barge-in). |
@@ -38,7 +38,7 @@ For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then h
 
 ## Built with
 
-- **Smallest AI Pulse** for streaming speech-to-text, over a WebSocket with `language=indic`. One model covers English plus nine Indian languages, including code-mixed speech.
+- **Smallest AI Pulse** for streaming speech-to-text, over a WebSocket with `language=hi`, Pulse's mixed Hindi-English mode, and `kn` for Kannada conversations. Set `STT_LANGUAGE=indic` to auto-detect across ten languages instead.
 - **Smallest AI Lightning v3.1 Pro** for text-to-speech, with one Indian-accented voice per speaker. Callie is Meher, the IVR announcer is Aditi, the BESCOM agent is Rakesh and the bank agent is Avni. Turn on "Listen in" to hear the call in those voices.
 - **FastAPI** for the server and the session WebSocket, with plain HTML, CSS and JS for the app.
 

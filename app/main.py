@@ -30,7 +30,7 @@ async def stt(request: Request):
     if len(pcm) < 3200:
         return {"text": "", "confidence": None}
     try:
-        return await smallest.transcribe(pcm)
+        return await smallest.transcribe(pcm, request.query_params.get("lang", "en"))
     except Exception as exc:  # noqa: BLE001
         log.exception("stt failed")
         return JSONResponse({"error": "stt failed", "detail": str(exc)}, 502)

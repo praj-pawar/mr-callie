@@ -131,7 +131,7 @@
     let o = 0;
     for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[o++] = Math.max(-1, Math.min(1, c[i])) * 0x7fff;
     try {
-      const r = await fetch("/api/stt", { method: "POST", body: pcm.buffer, headers: { "Content-Type": "application/octet-stream" } });
+      const r = await fetch(`/api/stt?lang=${lang}`, { method: "POST", body: pcm.buffer, headers: { "Content-Type": "application/octet-stream" } });
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || data.error);
       if (data.text) sendUser(data.text, data.confidence);

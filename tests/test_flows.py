@@ -141,3 +141,11 @@ def test_numbers_asked_for_consumer_number_never_become_bill():
     assert "bill" not in s.slots
     assert s.fill_bescom("80730 double 185 zero", "cn") is None
     assert s.slots["cn"] == "8073011850" and "bill" not in s.slots
+
+
+def test_misheard_bescom_and_regional_yes():
+    from app import parse
+    assert parse.task("अरे Biscom का bill double आया है") == "bescom"
+    assert parse.task("Bescam complaint") == "bescom"
+    assert parse.task("it will become a problem") is None
+    assert parse.yes_no("હા") is True and parse.yes_no("हा") is True

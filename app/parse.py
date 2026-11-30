@@ -5,6 +5,7 @@ Speech-to-text output for Indian users mixes scripts, spells digits out
 that into clean values Callie can validate and read back.
 """
 
+import difflib
 import re
 
 DIGIT_WORDS = {
@@ -29,7 +30,8 @@ NATIVE_DIGITS = str.maketrans("०१२३४५६७८९೦೧೨೩೪೫�
 YES = {
     "yes", "yeah", "yep", "ok", "okay", "sure", "haan", "han", "haa", "ha", "ji", "theek", "thik",
     "sahi", "sari", "houdu", "howdu", "aagli", "agli", "correct", "right", "done",
-    "हाँ", "हां", "जी", "ठीक", "सही", "ಹೌದು", "ಸರಿ", "ಆಗ್ಲಿ",
+    "हाँ", "हां", "हा", "हाँजी", "जी", "ठीक", "सही", "ಹೌದು", "ಸರಿ", "ಆಗ್ಲಿ", "ಹಾ",
+    "હા", "ହଁ", "হ্যাঁ", "ஆமா", "అవును", "അതെ", "ho", "हो",
 }
 NO = {
     "no", "nope", "nah", "nahi", "nahin", "mat", "illa", "beda", "wrong", "galat", "change",
@@ -47,7 +49,7 @@ BANKS = {
 
 def tokens(text: str) -> list[str]:
     text = text.translate(NATIVE_DIGITS).lower()
-    return re.findall(r"[\wऀ-ॿಀ-೿]+", text)
+    return re.findall(r"[\w\u0900-\u0DFF]+", text)  # all Indic scripts
 
 
 # Indian number dictation: "double one" is 11, "triple zero" is 000.
@@ -145,12 +147,21 @@ def yes_no(text: str) -> bool | None:
 
 
 # Spellings speech-to-text produces for "BESCOM" when it isn't boosted.
-BESCOM_FUZZY = ("bescom", "bescum", "bestcom", "bestcum", "beskom", "bescon", "बेस्कॉम", "ಬೆಸ್ಕಾಂ")
+BESCOM_FUZZY = ("bescom", "bescum", "bestcom", "bestcum", "beskom", "bescon", "biscom", "biskom",
+                "बेस्कॉम", "बेसकॉम", "बेस्कोम", "बिस्कॉम", "बिसकॉम", "ಬೆಸ್ಕಾಂ")
+NOT_BESCOM = {"become", "becomes", "biscuit", "bistro"}
+
+
+def sounds_like_bescom(tok: str) -> bool:
+    """Close misspellings like "Biscom" or "Beskam", by similarity to "bescom"."""
+    if tok in NOT_BESCOM or not tok.startswith("b") or not 5 <= len(tok) <= 9:
+        return False
+    return difflib.SequenceMatcher(None, tok, "bescom").ratio() >= 0.8
 
 
 def task(text: str) -> str | None:
     low = text.lower()
-    if any(f in low for f in BESCOM_FUZZY):
+    if any(f in low for f in BESCOM_FUZZY) or any(sounds_like_bescom(t) for t in tokens(text)):
         return "bescom"
     toks = set(tokens(text))
     if any(t.endswith("bill") for t in toks):

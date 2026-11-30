@@ -14,7 +14,12 @@ import httpx
 import websockets
 
 API_KEY = os.getenv("SMALLEST_API_KEY", "").strip()
-STT_LANGUAGE = os.getenv("STT_LANGUAGE", "indic")
+# "hi" is Pulse's mixed-script Hindi mode: Hindi, English and Hinglish in one
+# stream. It is far more accurate than the ten-language "indic" auto-detect,
+# which sometimes writes Hindi speech in Gujarati or Malayalam script.
+STT_LANGUAGE = os.getenv("STT_LANGUAGE", "hi")
+# Once the user is talking to Callie in Kannada, transcribe in Kannada.
+STT_BY_SESSION_LANG = {"kn": "kn"}
 TTS_MODEL = os.getenv("SMALLEST_TTS_MODEL", "lightning_v3.1_pro")
 TTS_VOICE = os.getenv("SMALLEST_VOICE_ID", "meher")
 
@@ -27,12 +32,12 @@ def enabled() -> bool:
     return bool(API_KEY)
 
 
-async def transcribe(pcm16k: bytes) -> dict:
+async def transcribe(pcm16k: bytes, session_lang: str = "en") -> dict:
     """Send 16 kHz mono 16-bit PCM to Pulse; return text and mean word confidence."""
     if not API_KEY:
         raise KeyNotSet("SMALLEST_API_KEY is not set")
     query = urlencode({
-        "model": "pulse", "language": STT_LANGUAGE, "encoding": "linear16",
+        "model": "pulse", "language": STT_BY_SESSION_LANG.get(session_lang, STT_LANGUAGE), "encoding": "linear16",
         "sample_rate": "16000", "word_timestamps": "true", "numerals": "true",
         # Boost agency and banking words that general models mishear ("Bestcum").
         "keywords": os.getenv("STT_KEYWORDS", "BESCOM:4,HDFC:3,ICICI:3,SBI:3,OTP:3,refund:2,consumer:2"),

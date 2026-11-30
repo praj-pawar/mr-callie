@@ -76,6 +76,9 @@ class Session:
             elif answer is False:
                 await self.callie("say_again")
                 return
+            else:
+                # Not a clear yes or no: keep what we heard before, plus this.
+                text = f"{heard} {text}"
         elif confidence is not None and confidence < LOW_CONFIDENCE:
             self.unsure_text = text
             await self.callie("low_conf", heard=text)
