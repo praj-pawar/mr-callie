@@ -1,0 +1,82 @@
+"""Smallest AI speech: Pulse speech-to-text and Lightning text-to-speech.
+
+STT uses the Pulse streaming WebSocket with language=indic: one unified
+model for English plus nine Indian languages, including code-mixed
+speech. TTS uses Lightning v3.1 Pro.
+"""
+
+import asyncio
+import json
+import os
+from urllib.parse import urlencode
+
+import httpx
+import websockets
+
+API_KEY = os.getenv("SMALLEST_API_KEY", "").strip()
+STT_LANGUAGE = os.getenv("STT_LANGUAGE", "indic")
+TTS_MODEL = os.getenv("SMALLEST_TTS_MODEL", "lightning_v3.1_pro")
+TTS_VOICE = os.getenv("SMALLEST_VOICE_ID", "meher")
+
+
+class KeyNotSet(RuntimeError):
+    pass
+
+
+def enabled() -> bool:
+    return bool(API_KEY)
+
+
+async def transcribe(pcm16k: bytes) -> dict:
+    """Send 16 kHz mono 16-bit PCM to Pulse; return text and mean word confidence."""
+    if not API_KEY:
+        raise KeyNotSet("SMALLEST_API_KEY is not set")
+    query = urlencode({
+        "model": "pulse", "language": STT_LANGUAGE, "encoding": "linear16",
+        "sample_rate": "16000", "word_timestamps": "true", "numerals": "true",
+    })
+    url = f"wss://api.smallest.ai/waves/v1/stt/live?{query}"
+    finals: list[str] = []
+    confidences: list[float] = []
+    language = None
+    async with websockets.connect(url, additional_headers={"Authorization": f"Bearer {API_KEY}"},
+                                  open_timeout=10) as ws:
+        chunk = 3200  # 100 ms of audio
+        for i in range(0, len(pcm16k), chunk):
+            await ws.send(pcm16k[i:i + chunk])
+        await ws.send(json.dumps({"type": "finalize"}))
+        await ws.send(json.dumps({"type": "close_stream"}))
+        try:
+            async with asyncio.timeout(12):
+                async for message in ws:
+                    if isinstance(message, bytes):
+                        continue
+                    data = json.loads(message)
+                    if data.get("is_final") and data.get("transcript", "").strip():
+                        finals.append(data["transcript"].strip())
+                        language = data.get("language") or language
+                        for w in data.get("words") or []:
+                            if isinstance(w.get("confidence"), (int, float)):
+                                confidences.append(float(w["confidence"]))
+                    if data.get("is_last"):
+                        break
+        except TimeoutError:
+            pass
+    confidence = sum(confidences) / len(confidences) if confidences else None
+    return {"text": " ".join(finals), "confidence": confidence, "language": language}
+
+
+async def speak(text: str, lang: str) -> bytes:
+    """Lightning v3.1 Pro, WAV at 24 kHz. Falls back to auto routing on a language error."""
+    if not API_KEY:
+        raise KeyNotSet("SMALLEST_API_KEY is not set")
+    body = {"text": text, "voice_id": TTS_VOICE, "model": TTS_MODEL, "language": lang,
+            "sample_rate": 24000, "output_format": "wav"}
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    async with httpx.AsyncClient(timeout=30) as client:
+        r = await client.post("https://api.smallest.ai/waves/v1/tts", json=body, headers=headers)
+        if r.status_code == 400:
+            body["language"] = "auto"
+            r = await client.post("https://api.smallest.ai/waves/v1/tts", json=body, headers=headers)
+        r.raise_for_status()
+        return r.content

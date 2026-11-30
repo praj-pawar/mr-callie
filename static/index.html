@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mr. Callie</title>
+  <meta name="description" content="Mr. Callie makes customer-care and government helpline calls for you, in your language.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">☎</span>
+      <div>
+        <h1>Mr. Callie</h1>
+        <p class="tag">your calls, carried</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span id="langChip" class="chip" title="Language Callie is replying in">EN</span>
+      <span id="voiceChip" class="chip muted">checking voice…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel convo" aria-label="Conversation with Callie">
+      <div id="chat" class="chat" aria-live="polite"></div>
+
+      <div id="checkin" class="checkin hidden" role="alert">
+        <span class="ring" aria-hidden="true"></span>
+        <div>
+          <strong>Callie is calling you</strong>
+          <p>The agent needs something from you. Hold the mic and answer.</p>
+        </div>
+      </div>
+
+      <div class="talk">
+        <button id="mic" class="mic" aria-label="Hold to talk to Callie">
+          <span class="mic-icon" aria-hidden="true">🎙</span>
+        </button>
+        <p id="micHint" class="hint">Hold to talk. Speak in English, Hindi, Kannada or any mix.</p>
+        <form id="typeForm" class="type">
+          <input id="typeBox" autocomplete="off" placeholder="…or type here, e.g. BESCOM bill double aaya hai">
+          <button type="submit">Send</button>
+        </form>
+        <div class="demos">
+          <span>Run a demo:</span>
+          <button data-demo="bescom" class="ghost">BESCOM bill · Hinglish</button>
+          <button data-demo="bank" class="ghost">Bank refund · English</button>
+          <button data-demo="kannada" class="ghost">BESCOM · Kannada</button>
+          <button id="reset" class="ghost">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="callPanel" class="panel call idle" aria-label="Live call">
+      <div class="call-head">
+        <div>
+          <p class="eyebrow">Live call</p>
+          <h2 id="agency">No call yet</h2>
+        </div>
+        <div class="timer"><span id="holdTimer">0:00</span><small>on hold</small></div>
+      </div>
+
+      <ol id="timeline" class="timeline">
+        <li data-step="dial">Dialing</li>
+        <li data-step="ivr">IVR</li>
+        <li data-step="hold">On hold</li>
+        <li data-step="agent">Agent</li>
+        <li data-step="checkin">Check-in</li>
+        <li data-step="done">Done</li>
+      </ol>
+
+      <div class="signal">
+        <span>Far end:</span>
+        <span id="audioLabel" class="badge">silent</span>
+        <span class="meter"><i id="speechMeter"></i></span>
+        <small>speech probability</small>
+      </div>
+
+      <div id="callLog" class="call-log" aria-live="polite">
+        <p class="empty">When you confirm a task, the call shows up here: every IVR menu, keypress, hold message and word with the agent.</p>
+      </div>
+
+      <div class="call-actions">
+        <label class="toggle"><input id="listenIn" type="checkbox"> Listen in</label>
+        <button id="joinCall" class="ghost" disabled>Join call</button>
+      </div>
+
+      <div id="summary" class="summary hidden">
+        <p class="eyebrow">WhatsApp summary</p>
+        <div class="wa">
+          <button id="playNote" class="note" aria-label="Play voice note">▶</button>
+          <div>
+            <p id="summaryText"></p>
+            <small id="summaryRef"></small>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
