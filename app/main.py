@@ -57,12 +57,15 @@ async def session_socket(ws: WebSocket):
     async def send(event: dict) -> None:
         await ws.send_text(json.dumps(event, ensure_ascii=False))
 
+    # The client asks for the greeting with "start" on a fresh page only, so a
+    # reconnect after a server restart doesn't greet in the middle of a chat.
     session = Session(send)
-    await session.start()
     try:
         while True:
             msg = json.loads(await ws.receive_text())
-            if msg.get("type") == "user":
+            if msg.get("type") == "start":
+                await session.start()
+            elif msg.get("type") == "user":
                 await session.handle(msg.get("text", ""), msg.get("confidence"))
             elif msg.get("type") == "reset":
                 await session.hang_up()
@@ -70,6 +73,15 @@ async def session_socket(ws: WebSocket):
                 await session.start()
     except WebSocketDisconnect:
         await session.hang_up()
+
+
+@app.middleware("http")
+async def no_stale_pages(request: Request, call_next):
+    """Pages change often during the demo, so browsers should never reuse a cached copy."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

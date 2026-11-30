@@ -102,7 +102,7 @@ class CallContext:
     lang: str
     emit: Emit
     checkin: CheckIn
-    hold_seconds: int = 8
+    hold_seconds: int = 3
     pace: float = 1.0
     result: dict = field(default_factory=dict)
 
@@ -114,13 +114,13 @@ async def _pause(ctx: CallContext, secs: float) -> None:
 async def far_end(ctx: CallContext, text: str, voice: str = "ivr") -> str:
     label = classify_far_end(text)
     await ctx.emit({"type": "call_line", "who": voice, "label": label, "text": text})
-    await _pause(ctx, 1.4 + len(text) / 14)  # about real speaking speed
+    await _pause(ctx, 1.2 + len(text) / 60)
     return label
 
 
 async def callie_says(ctx: CallContext, text: str) -> None:
     await ctx.emit({"type": "call_line", "who": "callie", "label": "callie", "text": text})
-    await _pause(ctx, 1.4 + len(text) / 14)
+    await _pause(ctx, 1.0 + len(text) / 70)
 
 
 async def status(ctx: CallContext, text: str) -> None:
@@ -140,7 +140,7 @@ async def navigate(ctx: CallContext, nav: IVRNavigator, menu_text: str) -> str |
 
 
 async def hold(ctx: CallContext, messages: list[str]) -> None:
-    """Hold music with recorded messages. Neither triggers a reply."""
+    """A short hold with a recorded message. Callie does not reply to it."""
     total = ctx.hold_seconds
     msg_at = {max(1, total * (i + 1) // (len(messages) + 1)): m for i, m in enumerate(messages)}
     for sec in range(total):
@@ -172,8 +172,7 @@ async def run_bescom(ctx: CallContext) -> None:
     await navigate(ctx, nav, "For bill payment status, press 1. For a wrong or high bill complaint, press 2. "
                              "To return to the main menu, press 9.")
     await status(ctx, "On hold")
-    await hold(ctx, ["All our agents are busy. Your call is important to us. Please stay on the line.",
-                     "Your estimated wait time is 3 minutes."])
+    await hold(ctx, ["All our agents are busy. Please stay on the line."])
     await wait_for_human(ctx, "Hello, BESCOM customer care, this is Ramesh. How can I help you?")
     await callie_says(ctx, f"Hello, I'm Callie, an AI assistant calling on behalf of consumer number "
                            f"{s['cn']}. This month's bill is {s['bill']} rupees, but it is usually about "

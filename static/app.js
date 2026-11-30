@@ -5,13 +5,22 @@
   const LANG_LABEL = { en: "EN", hi: "हिंदी", kn: "ಕನ್ನಡ" };
   const BCP47 = { en: "en-IN", hi: "hi-IN", kn: "kn-IN" };
 
-  let ws, speechOn = false, lang = "en", onCall = false, inCheckin = false;
+  let ws, speechOn = false, lang = "en", onCall = false, inCheckin = false, greeted = false;
 
   // ------------------------------------------------------------ socket
   function connect() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/ws`);
     ws.onmessage = (m) => onEvent(JSON.parse(m.data));
+    ws.onopen = () => {
+      // Only a fresh page gets Callie's greeting. A reconnect (server restart,
+      // network blip) picks up quietly; any call in progress was lost with it.
+      if (!greeted) { greeted = true; ws.send(JSON.stringify({ type: "start" })); return; }
+      if (onCall) {
+        resetCallPanel();
+        toast("The connection dropped and the call ended. Tell Callie again to redial.");
+      }
+    };
     ws.onclose = () => setTimeout(connect, 1000);
   }
   function sendUser(text, confidence = null) {
@@ -20,10 +29,8 @@
   }
 
   // ------------------------------------------------------------ voice out
-  // Every line is queued and played in order. Callie talks to the user in a
-  // clean voice. Call audio (IVR, agent, Callie on the line) is passed through
-  // a 300-3400 Hz phone-line filter, with soft hold music while waiting.
-  // Pressing the mic stops Callie instantly (barge-in).
+  // Every line is queued and played in order. With "Listen in" on, call lines
+  // play in each speaker's voice. Pressing the mic stops playback (barge-in).
   const queue = [];
   let playing = null;
   let actx = null;
@@ -48,16 +55,8 @@
     if (!r.ok) throw new Error("tts " + r.status);
     return audioCtx().decodeAudioData(await r.arrayBuffer());
   }
-  function phoneChain(ctx, gainValue = 1) {
-    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 300;
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400;
-    const g = ctx.createGain(); g.gain.value = gainValue;
-    hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
-    return hp;
-  }
-
-  function speak(text, l, { voice = "callie", phone = false } = {}) {
-    const item = { text, l, voice, phone };
+  function speak(text, l, { voice = "callie", call = false } = {}) {
+    const item = { text, l, voice, call };
     // Start fetching the audio right away so lines play back to back.
     if (speechOn) item.buffer = fetchVoice(text, l, roleFor(voice)).catch(() => null);
     queue.push(item);
@@ -73,7 +72,7 @@
       const ctx = audioCtx();
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.connect(item.phone ? phoneChain(ctx, 1.1) : ctx.destination);
+      src.connect(ctx.destination);
       item.stop = () => { try { src.stop(); } catch {} };
       src.onended = () => { if (playing === item) next(); };
       src.start();
@@ -95,27 +94,6 @@
     if (p?.stop) p.stop();
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   }
-
-  // Soft hold music: a slow arpeggio through the phone filter, quiet enough
-  // that recorded hold messages sit clearly on top.
-  let hold = null;
-  function startHoldMusic() {
-    if (hold || !$("listenIn").checked) return;
-    const ctx = audioCtx();
-    const out = phoneChain(ctx, 0.07);
-    const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 349.2, 440.0, 349.2];
-    let i = 0;
-    const play = () => {
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = notes[i++ % notes.length];
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + 1);
-    };
-    play();
-    hold = setInterval(play, 420);
-  }
-  function stopHoldMusic() { clearInterval(hold); hold = null; }
 
   // ------------------------------------------------------------ voice in
   // Raw 16 kHz mono PCM, the format Pulse streaming expects.
@@ -253,7 +231,6 @@
       case "call_status": {
         const s = statusToStep(e.status);
         if (s) step(s);
-        if (s === "hold") startHoldMusic(); else if (s) stopHoldMusic();
         logLine("system", "status", esc(e.status));
         if (s === "done") { onCall = false; $("joinCall").disabled = true; setAudio("silent", 0); }
         break;
@@ -264,7 +241,7 @@
         const tag = e.who === "callie" ? "" : `<small>classified: ${e.label === "human" ? "live human → Callie replies" : "IVR / recording → no reply"}</small>`;
         logLine(cls, who, esc(e.text) + tag);
         if (e.who !== "callie") setAudio(e.label, e.label === "human" ? 0.94 : 0.62);
-        if ($("listenIn").checked) speak(e.text, "en", { voice: e.who, phone: true });
+        if ($("listenIn").checked) speak(e.text, "en", { voice: e.who, call: true });
         break;
       }
       case "dtmf":
@@ -306,11 +283,8 @@
     }
   };
 
-  function reset() {
-    bargeIn();
-    stopHoldMusic();
+  function resetCallPanel() {
     onCall = false;
-    chat.innerHTML = "";
     callLog.innerHTML = '<p class="empty">When you confirm a task, the call shows up here: every IVR menu, keypress, hold message and word with the agent.</p>';
     $("summary").classList.add("hidden");
     $("checkin").classList.add("hidden");
@@ -318,13 +292,18 @@
     $("holdTimer").textContent = "0:00";
     document.querySelectorAll("#timeline li").forEach((li) => li.classList.remove("done", "now"));
     setAudio("silent", 0);
+    $("joinCall").disabled = true;
+  }
+  function reset() {
+    bargeIn();
+    chat.innerHTML = "";
+    resetCallPanel();
     ws?.readyState === 1 && ws.send(JSON.stringify({ type: "reset" }));
   }
   $("reset").addEventListener("click", reset);
 
   $("listenIn").addEventListener("change", (e) => {
-    if (!e.target.checked) { stopHoldMusic(); queue.splice(0, queue.length, ...queue.filter((q) => !q.phone)); }
-    else if (onCall && document.querySelector('#timeline li[data-step="hold"].now')) startHoldMusic();
+    if (!e.target.checked) queue.splice(0, queue.length, ...queue.filter((q) => !q.call));
   });
 
   $("joinCall").addEventListener("click", () => {

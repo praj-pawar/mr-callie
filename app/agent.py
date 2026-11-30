@@ -15,7 +15,7 @@ from .call_sim import CallContext, run_call
 from .i18n import detect_lang, say
 
 LOW_CONFIDENCE = float(os.getenv("LOW_CONFIDENCE", "0.7"))
-HOLD_SECONDS = int(os.getenv("HOLD_SECONDS", "8"))
+HOLD_SECONDS = int(os.getenv("HOLD_SECONDS", "3"))
 CALL_PACE = float(os.getenv("CALL_PACE", "1"))
 
 Send = Callable[[dict], Awaitable[None]]
