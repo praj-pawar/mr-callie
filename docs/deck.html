@@ -1,28 +1,36 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Mr. Callie pitch deck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 @page { size: 1280px 720px; margin: 0; }
-body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans", sans-serif; color: #e8edf3; background: #0d1117; }
-.s { width: 1280px; height: 720px; padding: 64px 80px; box-sizing: border-box; page-break-after: always; position: relative; display: flex; flex-direction: column; }
+:root { --text: #f3e6cc; --muted: #b9a585; --accent: #d9b26f; --line: rgba(217,178,111,.28);
+  --sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif; --serif: "Newsreader", Georgia, serif; }
+body { margin: 0; font-family: var(--serif); color: var(--text); background: #140d07; }
+.s { width: 1280px; height: 720px; padding: 64px 80px; box-sizing: border-box; page-break-after: always; position: relative;
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+.s::before { content: ""; position: absolute; inset: 0; z-index: -2;
+  background: url("../static/img/dome.webp") center top / cover no-repeat; transform: scaleX(-1); }
+.s::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 82% 6%, rgba(20,13,7,.7) 0%, rgba(20,13,7,.8) 40%, rgba(20,13,7,.9) 100%); }
 .s:last-child { page-break-after: auto; }
-h1 { font-size: 64px; margin: 0 0 8px; }
-h2 { font-size: 40px; margin: 0 0 24px; color: #ffb547; }
-p, li { font-size: 24px; line-height: 1.45; margin: 0 0 12px; }
+h1 { font: 700 76px/1.05 var(--sans); letter-spacing: -.02em; margin: 0 0 10px; }
+h2 { font: 700 40px/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 24px; color: var(--accent); }
+p, li { font-size: 25px; line-height: 1.45; margin: 0 0 12px; }
 ul { margin: 0; padding-left: 28px; }
-.tag { font-size: 30px; color: #9aa6b2; margin-bottom: 32px; }
+li::marker { color: var(--accent); }
+.tag { font-size: 32px; font-style: italic; color: var(--muted); margin-bottom: 32px; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-.k { color: #ffb547; font-weight: 700; }
-.foot { position: absolute; bottom: 28px; right: 80px; font-size: 16px; color: #9aa6b2; }
+.k { font-family: var(--sans); color: var(--accent); font-weight: 700; }
+.foot { position: absolute; bottom: 28px; right: 80px; font: 500 16px var(--sans); color: var(--muted); }
 table { border-collapse: collapse; width: 100%; font-size: 21px; }
-td, th { border-bottom: 1px solid #2b3440; padding: 9px 10px; text-align: left; vertical-align: top; }
-th { color: #9aa6b2; font-weight: 600; }
+td, th { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+th { font-family: var(--sans); color: var(--muted); font-weight: 600; }
 </style></head><body>
 
 <section class="s">
   <h1>Mr. Callie</h1>
   <p class="tag">Your calls, carried. A voice agent that calls customer care and government helplines for you, in your language.</p>
   <p>Say one sentence: "BESCOM bill double aaya hai, complaint karo." Put the phone down. Callie gets through the IVR, waits on hold, talks to the agent, checks with you before anything is confirmed, and sends you the complaint number on WhatsApp.</p>
-  <p>Built on Smallest AI Pulse speech-to-text and Lightning text-to-speech. Works in English, Hindi and Kannada today, with English plus nine Indian languages supported by the speech layer.</p>
   <p class="foot">github.com/praj-pawar/mr-callie</p>
 </section>
 
@@ -110,7 +118,7 @@ th { color: #9aa6b2; font-weight: 600; }
     <li>Replies in English, Hindi or Kannada, detected from what the user says.</li>
     <li>Two full call scenarios against mock lines that run inside the app: a BESCOM wrong-bill complaint with a slot check-in, and a bank refund with an OTP check-in and an IVR menu loop.</li>
     <li>A live call view: status timeline, hold timer, far-end audio classification, every keypress with its reason, and a full transcript.</li>
-    <li>Runs with one command, docker compose up, on port 3000. Starts without keys, and demo buttons run each scenario end to end.</li>
+    <li>Runs with one command, docker compose up, on port 3000. Starts without keys: type instead of speaking and both calls still run end to end.</li>
   </ul>
   <p class="foot">github.com/praj-pawar/mr-callie</p>
 </section>
