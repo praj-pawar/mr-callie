@@ -10,7 +10,7 @@ docker compose up --build
 
 Then open http://localhost:3000.
 
-The app starts without any keys. Without `SMALLEST_API_KEY`, the mic shows "key not set" and you can type, or press one of the demo buttons. The demos run full calls with scripted user turns, and they use your browser's voice.
+The app starts without any keys. Without `SMALLEST_API_KEY`, the mic shows "key not set" and you type to Callie instead, and voices fall back to the browser's own.
 
 For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then hold the mic button, or the space bar, and talk.
 
@@ -31,7 +31,7 @@ For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then h
 | Wrong or partial number | Consumer numbers must be 10 digits, OTPs 4 to 6. Otherwise Callie asks again, digit by digit. Spoken digits in English, Hindi and Kannada are understood. |
 | Mixed languages | Pulse streaming with `language=indic` transcribes code-mixed speech. Callie detects the reply language from script and marker words. |
 | Hold music | Labelled as music with a low speech probability. Callie stays quiet. |
-| IVR bot loop | The same menu twice means a loop, so Callie presses 0 for an agent. The bank demo shows this. |
+| IVR bot loop | The same menu twice means a loop, so Callie presses 0 for an agent. The bank call shows this. |
 | User talks over Callie | Pressing the mic stops Callie's voice instantly (barge-in). |
 | Unclear check-in answer | Callie asks "yes or no?" again. A declined slot makes Callie ask the agent for another. |
 | Call failure | Callie tells the user and promises a retry and a WhatsApp update. |
@@ -44,7 +44,7 @@ For real voice, copy `.env.example` to `.env` and set `SMALLEST_API_KEY`. Then h
 
 ## What's simulated in this prototype
 
-The agencies on the other end are mock lines that run inside the app. They are a BESCOM-style utility IVR and a bank IVR, each with menus, hold messages and a scripted agent. That lets the whole call run on demand without dialling real helplines. Callie's own side is real logic: menu parsing, goal matching, loop detection, IVR versus human classification and check-ins. The WhatsApp summary is shown in the app rather than sent.
+Your conversation with Callie is always live: you talk (or type), and you answer her check-ins yourself. Only the far end of the call is simulated. The agencies on the other end are mock lines that run inside the app. They are a BESCOM-style utility IVR and a bank IVR, each with menus, hold messages and a scripted agent. That lets the whole call run on demand without dialling real helplines. Callie's own side is real logic: menu parsing, goal matching, loop detection, IVR versus human classification and check-ins. The WhatsApp summary is shown in the app rather than sent.
 
 The phone version replaces the mock lines with Twilio outbound calls, run through Pipecat. It uses Pipecat's Twilio serializer, Silero VAD, IVR navigator and voicemail detector. A Twilio Conference bridges the user in when they want to join.
 

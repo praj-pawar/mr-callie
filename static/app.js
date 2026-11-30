@@ -6,7 +6,6 @@
   const BCP47 = { en: "en-IN", hi: "hi-IN", kn: "kn-IN" };
 
   let ws, speechOn = false, lang = "en", onCall = false, inCheckin = false;
-  let demo = null; // active demo script, answers check-ins automatically
 
   // ------------------------------------------------------------ socket
   function connect() {
@@ -66,7 +65,7 @@
   }
   async function next() {
     const item = queue.shift();
-    if (!item) { playing = null; demo?.wake(); return; }
+    if (!item) { playing = null; return; }
     playing = item;
     const buffer = item.buffer ? await item.buffer : null;
     if (playing !== item) return; // barge-in happened while loading
@@ -124,7 +123,7 @@
   async function startRec() {
     if (rec) return;
     bargeIn();
-    if (!speechOn) { toast("Voice key not set. Type below or run a demo."); return; }
+    if (!speechOn) { toast("Voice key not set. Type your message below instead."); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true, autoGainControl: true },
@@ -283,7 +282,6 @@
       case "checkin":
         inCheckin = true;
         $("checkin").classList.remove("hidden");
-        demo?.checkin(e.kind);
         break;
       case "checkin_done":
         inCheckin = false;
@@ -294,83 +292,15 @@
         $("summaryText").textContent = e.text;
         $("summaryRef").textContent = `Reference ${e.ref} · sent to your WhatsApp`;
         $("playNote").onclick = () => { bargeIn(); speak(e.text, e.lang); };
-        demo?.finish();
         break;
     }
   }
-
-  // ------------------------------------------------------------ demos
-  // Scripted user turns, including a noisy low-confidence turn and a wrong
-  // number, so the error handling shows up without a microphone.
-  const DEMOS = {
-    bescom: {
-      turns: [
-        ["BESCOM bill double aaya hai, complaint karo", 0.93],
-        ["98765 4321", 0.91],
-        ["nine eight seven six five four three two one zero", 0.58],
-        ["haan", 0.96],
-        ["bill 4,200 aaya", 0.92],
-        ["haan, call karo", 0.95],
-      ],
-      checkins: { slot: ["nahi, kal nahi ho payega", "haan theek hai"] },
-    },
-    bank: {
-      turns: [
-        ["My HDFC refund of 2,400 rupees has been stuck for 10 days", 0.94],
-        ["The transaction ID is UTR 4123 5678 9012", 0.9],
-        ["yes, go ahead", 0.95],
-      ],
-      checkins: { otp: ["the OTP is 4 8 2 1 9 3"] },
-    },
-    kannada: {
-      turns: [
-        ["ನನ್ನ BESCOM ಬಿಲ್ ಡಬಲ್ ಬಂದಿದೆ, ಕಂಪ್ಲೇಂಟ್ ಮಾಡಿ", 0.92],
-        ["ಒಂಬತ್ತು ಎಂಟು ಏಳು ಆರು ಐದು ನಾಲ್ಕು ಮೂರು ಎರಡು ಒಂದು ಸೊನ್ನೆ", 0.9],
-        ["ಬಿಲ್ 3600 ಬಂದಿದೆ", 0.9],
-        ["ಹೌದು", 0.95],
-      ],
-      checkins: { slot: ["ಹೌದು ಸರಿ"] },
-    },
-  };
-  function runDemo(name) {
-    reset();
-    claimLine();
-    const script = DEMOS[name];
-    const turns = script.turns.slice();
-    const answers = JSON.parse(JSON.stringify(script.checkins));
-    let waiting = null;
-    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-    const me = {
-      // called when Callie finishes speaking
-      wake() { if (waiting) { const w = waiting; waiting = null; w(); } },
-      async idle() { await pause(400); if (playing || queue.length) await Promise.race([new Promise((r) => (waiting = r)), pause(15000)]); await pause(500); },
-      async checkin(kind) {
-        const a = (answers[kind] || []).shift();
-        if (!a) return;
-        await this.idle();
-        if (demo === me) sendUser(a, 0.93);
-      },
-      finish() { if (demo === me) demo = null; },
-    };
-    demo = me;
-    (async () => {
-      await pause(800);
-      await me.idle();
-      for (const [text, conf] of turns) {
-        if (demo !== me) return; // a newer demo or a reset took over
-        sendUser(text, conf);
-        await pause(300);
-        await me.idle();
-      }
-    })();
-  }
-  document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => runDemo(b.dataset.demo)));
 
   const channel = "BroadcastChannel" in window ? new BroadcastChannel("mr-callie") : null;
   const tabId = Math.random().toString(36).slice(2);
   function claimLine() { channel?.postMessage({ type: "claim", tabId }); }
   if (channel) channel.onmessage = (m) => {
-    if (m.data?.type === "claim" && m.data.tabId !== tabId && (onCall || demo || playing)) {
+    if (m.data?.type === "claim" && m.data.tabId !== tabId && (onCall || playing)) {
       reset();
       toast("Another Mr. Callie tab started a call, so this one stopped.");
     }
@@ -379,7 +309,6 @@
   function reset() {
     bargeIn();
     stopHoldMusic();
-    demo = null;
     onCall = false;
     chat.innerHTML = "";
     callLog.innerHTML = '<p class="empty">When you confirm a task, the call shows up here: every IVR menu, keypress, hold message and word with the agent.</p>';
@@ -416,7 +345,7 @@
   fetch("/api/config").then((r) => r.json()).then((c) => {
     speechOn = c.speech;
     const chip = $("voiceChip");
-    chip.textContent = speechOn ? "Smallest AI voice: on" : "Voice key not set · demo voice";
+    chip.textContent = speechOn ? "Smallest AI voice: on" : "Voice key not set · type instead";
     chip.classList.toggle("on", speechOn);
     chip.classList.toggle("muted", !speechOn);
   }).catch(() => {});
