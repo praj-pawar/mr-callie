@@ -12,14 +12,8 @@
   --ivr: #c9b48d;
   --agent: #e8c98f;
   --wa: rgba(60, 74, 44, .75);
-  --display: "Westbury Press", "Rye", "IM Fell English", Georgia, serif;
-  --serif: "IM Fell English", Georgia, serif;
-}
-
-@font-face {
-  font-family: "Westbury Press";
-  src: url("fonts/WestburyPress.woff2") format("woff2"), url("fonts/WestburyPress.otf") format("opentype");
-  font-display: swap;
+  --sans: "Inter Tight", "Helvetica Neue", Arial, "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  --serif: "Newsreader", Georgia, "Noto Serif Devanagari", "Noto Serif Kannada", serif;
 }
 
 * { box-sizing: border-box; }
@@ -37,7 +31,7 @@ body::after {
     linear-gradient(180deg, rgba(20,13,7,.05) 0%, rgba(20,13,7,.55) 100%);
 }
 body {
-  font: 18px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  font: 19px/1.5 var(--serif);
   min-height: 100vh;
 }
 button { font: inherit; cursor: pointer; }
@@ -51,11 +45,11 @@ button { font: inherit; cursor: pointer; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--accent); color: var(--accent); font: 28px/1 var(--display);
+  border: 1px solid var(--accent); color: var(--accent); font: 700 26px/1 var(--sans);
   box-shadow: inset 0 0 0 4px rgba(20,13,7,.6), inset 0 0 0 5px rgba(217,178,111,.45);
 }
-h1 { margin: 0; font: 38px/1.05 var(--display); text-shadow: 0 2px 12px rgba(0,0,0,.5); letter-spacing: .04em; color: var(--text); font-weight: 400; }
-.tag { margin: 2px 0 0; color: var(--muted); font: italic 17px/1.2 var(--serif); letter-spacing: .02em; }
+h1 { margin: 0; font: 700 34px/1.05 var(--sans); text-shadow: 0 2px 12px rgba(0,0,0,.5); letter-spacing: -.02em; color: var(--text); }
+.tag { margin: 2px 0 0; color: var(--muted); font: italic 18px/1.2 var(--serif); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .chip {
   padding: 4px 14px; border-radius: 999px; background: rgba(20,13,7,.78); border: 1px solid var(--line);
@@ -115,9 +109,9 @@ h1 { margin: 0; font: 38px/1.05 var(--display); text-shadow: 0 2px 12px rgba(0,0
 
 .call-head { display: flex; justify-content: space-between; align-items: flex-start; }
 .eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .22em; font-size: 12px; color: var(--accent); }
-h2 { margin: 4px 0 0; font: 400 28px/1.1 var(--display); letter-spacing: .03em; }
+h2 { margin: 4px 0 0; font: 700 28px/1.1 var(--sans); letter-spacing: -.02em; }
 .timer { text-align: right; }
-.timer span { font: 32px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--accent); }
+.timer span { font: 600 32px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--accent); }
 .timer small { display: block; color: var(--muted); font-size: 12px; }
 
 .timeline { list-style: none; display: flex; gap: 6px; padding: 0; margin: 14px 0; flex-wrap: wrap; }
@@ -193,3 +187,11 @@ h2 { overflow-wrap: anywhere; }
   .chips { justify-content: flex-start; }
   h1 { white-space: nowrap; }
 }
+
+/* Type pairing: bold grotesk for UI and headings, text serif for what people read. */
+button, input, .chip, .eyebrow, .timeline li, .signal, .badge, .hint, .demos, .toggle,
+.line .who, .line .txt small, .bubble small, .timer small, .toast, .checkin strong, .summary small {
+  font-family: var(--sans);
+}
+.eyebrow { font-weight: 600; }
+.checkin strong { font-weight: 700; }
