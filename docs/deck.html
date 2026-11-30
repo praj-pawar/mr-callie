@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mr. Callie pitch deck</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans", sans-serif; color: #e8edf3; background: #0d1117; }
+.s { width: 1280px; height: 720px; padding: 64px 80px; box-sizing: border-box; page-break-after: always; position: relative; display: flex; flex-direction: column; }
+.s:last-child { page-break-after: auto; }
+h1 { font-size: 64px; margin: 0 0 8px; }
+h2 { font-size: 40px; margin: 0 0 24px; color: #ffb547; }
+p, li { font-size: 24px; line-height: 1.45; margin: 0 0 12px; }
+ul { margin: 0; padding-left: 28px; }
+.tag { font-size: 30px; color: #9aa6b2; margin-bottom: 32px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.k { color: #ffb547; font-weight: 700; }
+.foot { position: absolute; bottom: 28px; right: 80px; font-size: 16px; color: #9aa6b2; }
+table { border-collapse: collapse; width: 100%; font-size: 21px; }
+td, th { border-bottom: 1px solid #2b3440; padding: 9px 10px; text-align: left; vertical-align: top; }
+th { color: #9aa6b2; font-weight: 600; }
+</style></head><body>
+
+<section class="s">
+  <h1>Mr. Callie</h1>
+  <p class="tag">Your calls, carried. A voice agent that calls customer care and government helplines for you, in your language.</p>
+  <p>Say one sentence: "BESCOM bill double aaya hai, complaint karo." Put the phone down. Callie gets through the IVR, waits on hold, talks to the agent, checks with you before anything is confirmed, and sends you the complaint number on WhatsApp.</p>
+  <p>Built on Smallest AI Pulse speech-to-text and Lightning text-to-speech. Works in English, Hindi and Kannada today, with English plus nine Indian languages supported by the speech layer.</p>
+  <p class="foot">github.com/praj-pawar/mr-callie</p>
+</section>
+
+<section class="s">
+  <h2>1. The problem</h2>
+  <p>In India, fixing everyday problems still means a phone call: a wrong electricity bill, a stuck bank refund, a broadband outage, a lost e-commerce return, an insurance claim.</p>
+  <ul>
+    <li>You're already annoyed because you have to call at all. Then it's press 1, press 3, repeat your details, hold music, and often a dropped call or a loop back to the main menu.</li>
+    <li>A single issue costs anywhere from 40 minutes to an entire day, depending on the task.</li>
+    <li>Older people find fast IVR menus confusing and stressful, so they wait for a son, daughter or neighbour to call for them.</li>
+    <li>Many people simply give up: they pay the doubled bill and never chase the refund.</li>
+  </ul>
+</section>
+
+<section class="s">
+  <h2>1. The solution: one sentence, then put the phone down</h2>
+  <ul>
+    <li><span class="k">Intent.</span> The user speaks in their own language or a mix. Callie replies in the same language.</li>
+    <li><span class="k">Fill the gaps.</span> Callie asks only what the call needs, such as a consumer number, bill amount or transaction ID, one question at a time.</li>
+    <li><span class="k">Read-back.</span> Numbers are read back digit by digit. Nothing happens without a spoken yes.</li>
+    <li><span class="k">The call.</span> An IVR navigator reads each menu and presses the option that matches the goal. It ignores hold music and recorded messages, breaks menu loops by pressing 0, and only speaks once a live human answers.</li>
+    <li><span class="k">Check-ins.</span> If the agent needs an OTP or a decision, Callie asks the user by voice. OTPs are passed straight through and never stored.</li>
+    <li><span class="k">Result.</span> A voice note and a text summary in the user's language: "Complaint number 48213, inspection tomorrow 10 to 1."</li>
+  </ul>
+</section>
+
+<section class="s">
+  <h2>1. Why voice-first</h2>
+  <ul>
+    <li>The problem is phone calls. The agencies on the other end only speak voice, so Callie must listen to IVRs, hold music and humans, and speak back in real time.</li>
+    <li>The user side is voice too. An older parent can say what they need in Kannada or Hindi, and that is the entire interface. No forms, no menus, no typing.</li>
+    <li>A busy professional hands off the whole job with one spoken sentence and goes back to work.</li>
+    <li>Voice details we handle: low-confidence speech is read back as a yes or no question, numbers are validated by format and asked again digit by digit, spoken digits in English, Hindi and Kannada are understood, and the user can interrupt Callie at any time (barge-in).</li>
+  </ul>
+</section>
+
+<section class="s">
+  <h2>2. Who it is for, and how many</h2>
+  <div class="cols">
+    <div>
+      <p class="k">Working professionals</p>
+      <p>Tens of millions of people in Indian cities who can't give up an hour of a workday to a support line for a refund, a bill or an outage.</p>
+      <p class="k">Older people</p>
+      <p>India has roughly 150 million people over 60. Many find IVR menus confusing and depend on family to make these calls.</p>
+    </div>
+    <div>
+      <p class="k">Size of the problem</p>
+      <p>A household makes three or four of these calls a month. Across roughly 100 million urban households, that is several hundred million calls every month.</p>
+      <p>Reaching even 1% of those households means a million families getting hours back each month.</p>
+      <p class="k">Where we start</p>
+      <p>Tier 1, 2 and 3 cities, starting with electricity, banking and e-commerce support lines.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s">
+  <h2>3. What it depends on, and what if it fails or gets costly</h2>
+  <table>
+    <tr><th>Dependency</th><th>Used for</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Smallest AI Pulse</td><td>Streaming speech-to-text, language=indic, code-mixed speech</td><td>Speech layer is behind one small module. Swap to another Indic STT. Typing stays available as a fallback in the app.</td></tr>
+    <tr><td>Smallest AI Lightning v3.1 Pro</td><td>Callie's voice, voice notes</td><td>Swap TTS provider. The app already falls back to the browser voice when no key is set.</td></tr>
+    <tr><td>Twilio (phone version)</td><td>Outbound calls, keypad tones, conference to bridge the user in</td><td>Indian carriers like Exotel or Plivo, which Pipecat also supports.</td></tr>
+    <tr><td>Pipecat (phone version)</td><td>Call pipeline: VAD, turn-taking, IVR navigation, voicemail detection</td><td>Open source, self-hosted, no vendor lock-in.</td></tr>
+    <tr><td>WhatsApp Business API</td><td>Result summary and voice note</td><td>SMS fallback. The summary also stays in the app.</td></tr>
+  </table>
+  <p style="margin-top:16px">Cost control: Callie stays silent through hold, so speech costs only apply when someone is talking. Hold time costs only telephony minutes.</p>
+</section>
+
+<section class="s">
+  <h2>4. Launch plan</h2>
+  <ul>
+    <li><span class="k">Weeks 1 to 4.</span> Move from mock lines to real Twilio calls for BESCOM and two large banks. Measure completion rate on our own and friends' real issues.</li>
+    <li><span class="k">First users.</span> Apartment resident WhatsApp groups and senior-citizen associations in Bangalore, where bill and refund problems are shared every week. Children setting it up for their parents.</li>
+    <li><span class="k">Professionals.</span> Tech workplaces and Slack communities: "hand off your support call in one sentence."</li>
+    <li><span class="k">Grow.</span> Add services by volume: telecom and broadband, e-commerce returns, insurance, gas. Every call teaches the navigator new menus.</li>
+    <li><span class="k">How we know it works.</span> 90% of calls end with a real outcome such as a complaint number or refund reference. Users spend under 2 minutes talking to Callie per task. 40% hand Callie a second call within 30 days.</li>
+    <li><span class="k">Main risk.</span> Trust. Callie always says it is an assistant calling for the customer, never confirms without the user's yes, and never stores an OTP.</li>
+  </ul>
+</section>
+
+<section class="s">
+  <h2>What the prototype does today</h2>
+  <ul>
+    <li>Push-to-talk voice in, using Smallest Pulse streaming with language=indic. Callie's voice out, using Lightning v3.1 Pro.</li>
+    <li>Replies in English, Hindi or Kannada, detected from what the user says.</li>
+    <li>Two full call scenarios against mock lines that run inside the app: a BESCOM wrong-bill complaint with a slot check-in, and a bank refund with an OTP check-in and an IVR menu loop.</li>
+    <li>A live call view: status timeline, hold timer, far-end audio classification, every keypress with its reason, and a full transcript.</li>
+    <li>Runs with one command, docker compose up, on port 3000. Starts without keys, and demo buttons run each scenario end to end.</li>
+  </ul>
+  <p class="foot">github.com/praj-pawar/mr-callie</p>
+</section>
+
+</body></html>
